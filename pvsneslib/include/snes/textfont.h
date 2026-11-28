@@ -38,16 +38,16 @@
 extern u8 scr_txt_font_map[0x800]; /*!< \brief tilemap used for text display */
 extern u8 scr_txt_dirty;           /*!< \brief flag to redraw text during vblank */
 
-/*! \fn consoleInitvwText(u16 bpp, u8* fnttileadr, u8 *fntwidthadr, u16 tileidx)
+/*! \fn consoleInitvwText(u8 *fntwidthadr, u8 *fnttileadr)
     \brief Initialize the Variable Width Text System
-    \param fnttileadr   Pointer to tiles data font 
-    \param fntwidthadr	Pointer tile width font
+    \param fntwidthadr	Pointer to the width table of the font (one byte per glyph)
+    \param fnttileadr   Pointer to tiles data font
 
     Transfert the variable width table into an internal table and store pointer to tiles in rom. 
     Call once before any other vwText function.
     You can change address of graphics and map with vwfntSetTextMapPtr() and vwfntSetTextGfxPtr().
 */
-void consoleInitvwText(u8* fnttileadr, u8 *fntwidthadr);
+void consoleInitvwText(u8 *fntwidthadr, u8 *fnttileadr);
 
 /*! \fn consoleSetvwTextLineAddr(u16 lineidx, u16 tilevram, u16 mapvram)
     \brief assign VRAM destinations for one render line
@@ -69,10 +69,37 @@ void consoleSetvwTextClearLine(u8 lineidx);
     \param ycol         Starting line (0–27)
     \param text         Text to display    
 
-    Characters outside ASCII 0x20–0x7F are silently skipped. 
+    A character with no glyph (below 0x20, or beyond the glyph count set with
+    consoleSetvwTextGlyphCount()) is drawn as a space.
     Stops at null terminator or when the line is full (32 tiles).
 */
 void consoleDrawvwText(u8 lineidx, u16 xcol, u8 ycol, char *text);
+
+/*! \fn void consoleSetvwTextFill(u8 color)
+    \brief Sets the background colour of the lines
+    \param color    Colour (0..3) of the 2bpp font used as background, 0 by default
+
+    With 0 the background is transparent, and the glyphs are ORed into the line.
+    With another colour, consoleSetvwTextClearLine() fills the line with it, and
+    consoleDrawvwText() keeps every colour of the glyphs: their pixels of this
+    colour, and those outside the glyph width, leave the background as it is.
+    The font has to use this colour as its own background. Do not draw twice at
+    the same place without clearing the line first: it would erase the text.
+
+    Call after consoleInitvwText(), which sets it back to 0, and before
+    consoleSetvwTextClearLine().
+*/
+void consoleSetvwTextFill(u8 color);
+
+/*! \fn void consoleSetvwTextGlyphCount(u16 count)
+    \brief Sets the number of glyphs of the font
+    \param count    Number of glyphs from ASCII 0x20, 96 by default, up to 224
+
+    The width table holds one byte and the font 16 bytes per glyph.
+
+    Call after consoleInitvwText(), which sets it back to 96.
+*/
+void consoleSetvwTextGlyphCount(u16 count);
 
 /*! \fn consolevwTextUpdate(void)
     \brief DMA all dirty line buffers to VRAM

@@ -69,6 +69,9 @@ vwf_dt_row                    DW
 vwf_dt_plane                  DW
 vwf_dt_tmp                    DW
 vwf_dt_lineByte               DW                                    ; the line index, 0..(VWF_MAXLINES-1)
+vwf_dt_mask                   DW                                    ; pixels of the glyph inside its width (low byte)
+vwf_glyphCount                DW                                    ; number of glyphs, from VWF_FIRSTASCII
+vwf_fillPlanes                DSB VWF_BPP                           ; one byte per bitplane of the background colour
 
 .ENDS
 
@@ -165,6 +168,11 @@ vwf_init_loop:
     iny
     cpy #VWF_MAXLINES
     bne vwf_init_loop
+
+    lda #0                                                          ; default: transparent background (colour 0)
+    sta vwf_fillPlanes
+    lda #VWF_GLYPHCOUNT                                             ; and the 96 ASCII glyphs
+    sta vwf_glyphCount
 
     ply
     plx
@@ -265,14 +273,14 @@ consoleSetvwTextClearLine:
 
     rep #$20
     ldy #(VWF_LINEBYTES/2)
-    lda #0
+    lda vwf_fillPlanes                                              ; a tile row is 2 bytes, one per bitplane
 vwf_clear_pixloop:
     sta [tcc__r9]
     clc
     lda tcc__r9
     adc #2
     sta tcc__r9
-    lda #0
+    lda vwf_fillPlanes
     dey
     bne vwf_clear_pixloop
 
@@ -389,11 +397,10 @@ vwf_draw_notnul:
 vwf_draw_nocarry:
     cmp #VWF_FIRSTASCII
     bcc vwf_draw_use_space                                          ; check boundaries
-    cmp #(VWF_FIRSTASCII+VWF_GLYPHCOUNT)
-    bcs vwf_draw_use_space
     sec
     sbc #VWF_FIRSTASCII                                             ; 1st character is space
-    bra vwf_draw_have_index
+    cmp vwf_glyphCount
+    bcc vwf_draw_have_index
 vwf_draw_use_space:
     lda #0
 vwf_draw_have_index:
@@ -420,6 +427,19 @@ vwf_draw_inbounds:
     jmp vwf_draw_next_char                                          ; width =0 -> next char
 
 vwf_draw_haswidth:
+    tax                                                             ; A = width : mask of its leftmost pixels
+    cpx #9
+    bcc vwf_draw_mask
+    ldx #8
+vwf_draw_mask:
+    lda #$FF00
+vwf_draw_mask_loop:
+    lsr a
+    dex
+    bne vwf_draw_mask_loop
+    and #$00FF
+    sta vwf_dt_mask
+
     lda vwf_dt_glyphidx                                             ; locate glyph bitmap tile: bitmapPtr + glyphidx*VWF_TILEBYTES
 .REPT VWF_TILESHIFT
     asl a
@@ -502,6 +522,12 @@ vwf_draw_plane_off_done:
     rep #$20
     and #$00FF
 
+    ldx vwf_fillPlanes                                              ; transparent background : glyph used as it is
+    beq vwf_draw_raw
+    ldx vwf_dt_plane
+    eor vwf_fillPlanes,x                                            ; 0 where the glyph has the background colour
+    and vwf_dt_mask                                                 ; (also clears the high byte)
+vwf_draw_raw:
     ldx vwf_dt_shift
     beq vwf_draw_noshift
     xba
@@ -539,7 +565,13 @@ vwf_draw_dstoff_done:                                               ; add part o
     tay
     sep #$20
     lda [tcc__r9],y
+    ldx vwf_fillPlanes
+    beq vwf_draw_or1
+    eor vwf_dt_tmp                                                  ; background ^ (colour ^ background) = colour
+    bra vwf_draw_put1
+vwf_draw_or1:
     ora vwf_dt_tmp
+vwf_draw_put1:
     sta [tcc__r9],y
 
     rep #$20
@@ -590,7 +622,13 @@ vwf_draw_dstoff2_done:
     sta vwf_dt_tmp
     sep #$20
     lda [tcc__r3],y
+    ldx vwf_fillPlanes
+    beq vwf_draw_or2
+    eor vwf_dt_tmp
+    bra vwf_draw_put2
+vwf_draw_or2:
     ora vwf_dt_tmp
+vwf_draw_put2:
     sta [tcc__r3],y
     rep #$20
 
@@ -798,6 +836,47 @@ consoleSetvwTextBlkTile:
     rep #$20
     lda 5,s                                                         ; get tile (5)
     sta.l vwf_blankTile
+
+    plp
+    rtl
+
+.ENDS
+
+.SECTION ".textfont18_text" SUPERFREE
+;---------------------------------------------------------------------------------
+;void consoleSetvwTextFill(u8 color)
+; 7
+consoleSetvwTextFill:
+    php
+    rep #$30
+    phx
+
+    lda 7,s                                                         ; get colour (4+1+2)
+    and #$0003
+    asl a
+    tax
+    lda.l vwf_fillTbl,x
+    sta.l vwf_fillPlanes
+
+    plx
+    plp
+    rtl
+
+vwf_fillTbl:
+    .dw $0000, $00FF, $FF00, $FFFF                                  ; bitplane 0 in the low byte
+
+.ENDS
+
+.SECTION ".textfont19_text" SUPERFREE
+;---------------------------------------------------------------------------------
+;void consoleSetvwTextGlyphCount(u16 count)
+; 5-6
+consoleSetvwTextGlyphCount:
+    php
+
+    rep #$20
+    lda 5,s                                                         ; get number of glyphs (5)
+    sta.l vwf_glyphCount
 
     plp
     rtl
