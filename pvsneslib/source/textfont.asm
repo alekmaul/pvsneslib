@@ -883,6 +883,28 @@ consoleSetvwTextGlyphCount:
 
 .ENDS
 
+.SECTION ".textfont20_text" SUPERFREE
+;---------------------------------------------------------------------------------
+;void consoleSetvwTextFont(u8 *fntwidthadr, u8 *fnttileadr)
+; 5-8 9-12
+consoleSetvwTextFont:
+    php
+
+    rep #$20
+    lda 5,s                                                         ; data addr of width table (1+3+1)
+    sta.l vwf_widthsPtr
+    lda 7,s                                                         ; bank addr of width table
+    sta.l vwf_widthsBank
+    lda 9,s                                                         ; data addr of bitmap table
+    sta.l vwf_bitmapPtr
+    lda 11,s                                                        ; bank addr of bitmap table
+    sta.l vwf_bitmapBank
+
+    plp
+    rtl
+
+.ENDS
+
 .SECTION ".textfont8_text" SUPERFREE
 
 ;---------------------------------------------------------------------------

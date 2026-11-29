@@ -101,6 +101,18 @@ void consoleSetvwTextFill(u8 color);
 */
 void consoleSetvwTextGlyphCount(u16 count);
 
+/*! \fn void consoleSetvwTextFont(u8 *fntwidthadr, u8 *fnttileadr)
+    \brief Changes the font of the text drawn from now on
+    \param fntwidthadr	Pointer to the width table of the font (one byte per glyph)
+    \param fnttileadr   Pointer to tiles data font
+
+    Unlike consoleInitvwText(), it keeps the lines, their content and the other settings, so a line can mix several fonts. 
+    They have to share the same background colour and number of glyphs.
+
+    Call after consoleInitvwText().
+*/
+void consoleSetvwTextFont(u8 *fntwidthadr, u8 *fnttileadr);
+
 /*! \fn consolevwTextUpdate(void)
     \brief DMA all dirty line buffers to VRAM
 
