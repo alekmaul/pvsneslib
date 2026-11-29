@@ -91,6 +91,7 @@ jobs:
         if: (matrix.name == 'darwin')
         run: |
           export PVSNESLIB_HOME=$(pwd)
+          export MACOSX_DEPLOYMENT_TARGET=11.0
           make release | tee pvsneslib_release_${{ matrix.name }}.log
 
       # ------------------------------------ #
