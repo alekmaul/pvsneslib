@@ -83,6 +83,10 @@ txt_vram_bg                   DW                                    ; vram addre
 txt_vram_adr                  DW                                    ; vram address of graphics for text
 txt_vram_offset               DW                                    ; offset for text display (useful if graphics not store at BG entry)
 
+.ENDS
+
+.RAMSECTION ".reg_ftxt_1" BANK $7E SLOT RAMSLOT_0
+
 scr_txt_font_map              DSW $800                              ; text to display on screen
 
 .ENDS
