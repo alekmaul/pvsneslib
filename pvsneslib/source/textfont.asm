@@ -23,7 +23,7 @@
 ; Inspired by untoxa's GB VWF engine
 ;---------------------------------------------------------------------------------
 .DEFINE VWF_BPP             2
-.DEFINE VWF_MAXLINES        5
+.DEFINE VWF_MAXLINES        8
 .DEFINE VWF_MAXTILES        32
 .DEFINE VWF_TILEBYTES       16
 .DEFINE VWF_TILESHIFT       4
