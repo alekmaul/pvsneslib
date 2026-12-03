@@ -7,8 +7,6 @@ export ROMNAME := textvwfont
 
 include ${PVSNESLIB_HOME}/devkitsnes/snes_rules
 
-export FNTCONV	:=	$(PVSNESLIB_HOME)/devkitsnes/tools/fnt4snes
-
 .PHONY: bitmaps all
 
 #---------------------------------------------------------------------------------
