@@ -87,7 +87,6 @@ maptile_L1d             DW                  ; map layer 1 tiles data address
 mapadrrowlut            DSW MAP_MAXROWS     ; address of each row for fast computation
 maprowsize              DW                  ; size of 1 row regarding map
 
-bg_L1                   DSW 32*32           ; The buffer to use when updating the whole display on layer 1
 bgvertleftbuf_L1        DSW 32              ; The left 8x8 tiles of the vertical tile update
 
 mapvisibletopleftidx    DW                  ; Tile index within `map` that represents the top left of the visible display
@@ -112,6 +111,12 @@ maptmpvalue             DW                  ; TO store a temporary value (used f
 mapoptions              DB                  ; xxxx xxbw with w for 1 way scrolling (1), b for bg2 (1)
 
 .ends
+
+.RAMSECTION ".reg_maps7e_1" BANK $7E SLOT RAMSLOT_0
+
+bg_L1                   DSW 32*32           ; The buffer to use when updating the whole display on layer 1
+
+.ENDS
 
 .BASE BASE_0
 .SECTION ".maps0_text" SUPERFREE
