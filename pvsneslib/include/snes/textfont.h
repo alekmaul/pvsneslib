@@ -143,6 +143,16 @@ void consoleSetvwTextMapAttr(u8 mapAttr);
 */
 void consoleSetvwTextBlkTile(u16 tileEntry);
 
+/*! \fn u16 consoleGetvwTextWidth(char *text)
+    \brief returns the width in pixels of a text drawn with the current variable width font
+    \param text         Null-terminated text to measure
+    \return             Width in pixels (sum of the widths of its characters)
+
+    The text is not drawn. A character with no glyph (below 0x20, or beyond the glyph
+    count set with consoleSetvwTextGlyphCount()) counts as a space, as in consoleDrawvwText().
+*/
+u16 consoleGetvwTextWidth(char *text);
+
 /*! \fn consoleUpdate(void);
     \brief Update current text buffer on screen
 */

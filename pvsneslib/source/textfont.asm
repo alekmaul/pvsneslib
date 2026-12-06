@@ -909,6 +909,62 @@ consoleSetvwTextFont:
 
 .ENDS
 
+.SECTION ".textfont21_text" SUPERFREE
+;---------------------------------------------------------------------------------
+; u16 consoleGetvwTextWidth(char *text)
+; 5-8
+consoleGetvwTextWidth:
+    php
+    rep #$20
+
+    lda 5,s                                                         ; text addr data
+    sta tcc__r4
+    lda 7,s                                                         ; text addr bank
+    sta tcc__r4h
+
+    lda.l vwf_widthsPtr                                             ; width table
+    sta tcc__r5
+    lda.l vwf_widthsBank
+    sta tcc__r5h
+
+    lda.l vwf_glyphCount
+    sta tcc__r2                                                     ; number of glyphs
+    stz tcc__r0                                                     ; total width (= return value)
+
+vwf_gw_loop:
+    sep #$20
+    lda [tcc__r4]                                                   ; get char
+    rep #$20
+    and #$00FF
+    beq vwf_gw_done                                                 ; end of text
+    inc tcc__r4
+    bne vwf_gw_nocarry
+    inc tcc__r4h
+vwf_gw_nocarry:
+    sec
+    sbc #VWF_FIRSTASCII
+    bcc vwf_gw_space                                                ; below the first glyph
+    cmp tcc__r2
+    bcc vwf_gw_index                                                ; inside the glyphs
+vwf_gw_space:
+    lda #0                                                          ; no glyph : space
+vwf_gw_index:
+    tay
+    sep #$20
+    lda [tcc__r5],y                                                 ; width of the glyph
+    rep #$20
+    and #$00FF
+    clc
+    adc tcc__r0
+    sta tcc__r0
+    bra vwf_gw_loop
+
+vwf_gw_done:
+    plp
+    rtl
+
+.ENDS 
+
 .SECTION ".textfont8_text" SUPERFREE
 
 ;---------------------------------------------------------------------------
