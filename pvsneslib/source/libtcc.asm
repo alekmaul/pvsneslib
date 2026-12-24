@@ -5,7 +5,7 @@
 .endif
 
 .ifdef EXHIROM
-.BASE $C0                       ; ExHiROM: the first 4 MB are only seen at $C0-$FF
+.BASE $80                       ; ExHiROM: $80-$BF shows the RAM ($0000-$1FFF) and the upper half of the first 4 MB
 .endif
 
 .BANK 1

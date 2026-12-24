@@ -47,6 +47,14 @@ static u16 bank(const void *p)
     return u.w[1];
 }
 
+/* WRAM is always banks $7E-$7F; ROM is any other bank ($00-$3F, $40-$7D,
+   $80-$FF depending on the mapping: LoROM, HiROM, ExHiROM, FastROM) */
+static u16 in_wram(const void *p)
+{
+    u16 b = bank(p);
+    return (b == 0x7E) || (b == 0x7F);
+}
+
 int main(void)
 {
     err = 0; n = 0;
@@ -67,21 +75,21 @@ int main(void)
     check(t_tab[1][1], 24);
 
     /* constantes en ROM (pas en WRAM $7E/$7F) */
-    check(bank(t_nextline) < 0x7E, 1);
-    check(bank(t_brace_eol) < 0x7E, 1);
-    check(bank(t_space_brace) < 0x7E, 1);
-    check(bank(t_oneline) < 0x7E, 1);
-    check(bank(t_space_bracket) < 0x7E, 1);
-    check(bank(t_tab) < 0x7E, 1);
+    check(in_wram(t_nextline) == 0, 1); 
+    check(in_wram(t_brace_eol) == 0, 1); 
+    check(in_wram(t_space_brace) == 0, 1); 
+    check(in_wram(t_oneline) == 0, 1); 
+    check(in_wram(t_space_bracket) == 0, 1); 
+    check(in_wram(t_tab) == 0, 1); 
 
     /* variables ordinaires : en RAM, initialisees et modifiables */
-    check(bank(counter) >= 0x7E, 1);
+    check(in_wram(counter), 1);
     check(counter[1], 40);
     counter[1]++;
     check(counter[1], 41);
     check(brace_chr, '{');
     check(brace_str[2], '{');
-    check(bank(score) >= 0x7E, 1);   /* WRAM, banque $7E ou $7F */
+    check(in_wram(score), 1);   /* WRAM, banque $7E ou $7F */
     check(score[0], 10);
     check(score[1], 20);
     score[0] += 5;
