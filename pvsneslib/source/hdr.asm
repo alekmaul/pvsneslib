@@ -53,4 +53,8 @@
 
 .endif
 
+.ifdef EXHIROM
+.ROMBANKS 65                    ; ExHiROM: the boot code and VBlank go in bank 64
+.else
 .ROMBANKS 2                     ; Tell WLA we want to use 2 ROM Banks
+.endif

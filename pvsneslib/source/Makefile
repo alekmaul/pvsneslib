@@ -28,7 +28,9 @@ export PVSSPCDIR = ${PVSNESLIB_HOME}/pvsneslib/snesmod
 %.ps: %.c
 	@echo $(notdir $<)
 
-ifeq ($(HIROM),1)
+ifeq ($(EXHIROM),1)
+	$(CC) $(CFLAGS) -DEXHIROM -Wall -c $< -H -F -o $@
+else ifeq ($(HIROM),1)
 ifeq ($(FASTROM),1)
 	$(CC) $(CFLAGS) -Wall -c $< -H -F -o $@
 else
@@ -45,7 +47,10 @@ endif
 
 reset_comp:
 	@echo "; HIROM / FASTROM definitions" > comp_defs.asm
-ifeq ($(HIROM),1)
+ifeq ($(EXHIROM),1)
+	@echo ".DEFINE HIROM 1" >> comp_defs.asm
+	@echo ".DEFINE EXHIROM 1" >> comp_defs.asm
+else ifeq ($(HIROM),1)
 	@echo ".DEFINE HIROM 1" >> comp_defs.asm
 endif
 ifeq ($(FASTROM),1)
@@ -56,7 +61,13 @@ else
 endif
 
 all: reset_comp $(SNESOBJS)
-ifeq ($(HIROM),1)
+ifeq ($(EXHIROM),1)
+ifeq ($(FASTROM),1)
+	@mv *.obj ../lib/ExHiROM_FastROM
+else
+	@mv *.obj ../lib/ExHiROM_SlowROM
+endif
+else ifeq ($(HIROM),1)
 ifeq ($(FASTROM),1)
 	@mv *.obj ../lib/HiROM_FastROM
 else

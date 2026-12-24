@@ -55,6 +55,10 @@ tcc__registers_nmi_isr dsb 48
 .BASE $80
 .endif
 
+.ifdef EXHIROM
+.BASE $C0                               ; ExHiROM: the first 4 MB are only seen at $C0-$FF
+.endif
+
 .DEFINE ORG_0 0
 .ifdef HIROM
 .REDEFINE ORG_0 $8000
@@ -63,6 +67,12 @@ tcc__registers_nmi_isr dsb 48
 .SECTION "glob.data" SEMIFREE ORG ORG_0 KEEP
 
 .ENDS
+
+.ifdef EXHIROM
+; ExHiROM: the CPU starts in $00:8000-$FFFF, which shows ROM $408000-$40FFFF (bank 64). The boot code and the targets of the vectors must be there.
+.BANK 64
+.BASE $00
+.endif
 
 .SECTION "EmptyVectors" SEMIFREE ORG ORG_0
 

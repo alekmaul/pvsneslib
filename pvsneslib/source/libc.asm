@@ -4,6 +4,10 @@
 .BASE $80
 .endif
 
+.ifdef EXHIROM
+.BASE $C0                       ; ExHiROM: the first 4 MB are only seen at $C0-$FF
+.endif
+
 .BANK 1
 
 .DEFINE ORG_0 0
@@ -468,6 +472,9 @@ exitl4:
 .ifdef HIROM
 .REDEFINE BASE_0 $40
 .endif
+.endif
+.ifdef EXHIROM
+.REDEFINE BASE_0 $C0            ; ExHiROM: library code in the first 4 MB, seen at $C0-$FF
 .endif
 
 .include "backgrounds.asm"

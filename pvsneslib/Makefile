@@ -32,6 +32,10 @@ release: lib
 			$(MAKE) KEEP_LIB=1 clean; \
 		) \
 	)
+	@$(foreach FASTROM, $(FASTROM_VALUES), \
+		$(MAKE) EXHIROM=1 FASTROM=$(FASTROM) build; \
+		$(MAKE) KEEP_LIB=1 clean; \
+	)
 
 build:
 	@$(MAKE) -C snesmod all
@@ -44,6 +48,8 @@ lib:
 	@mkdir -p $@/LoROM_FastROM
 	@mkdir -p $@/HiROM_SlowROM
 	@mkdir -p $@/HiROM_FastROM
+	@mkdir -p $@/ExHiROM_SlowROM
+	@mkdir -p $@/ExHiROM_FastROM
 
 clean:
 	$(MAKE) -C snesmod clean
@@ -107,4 +113,4 @@ pvsneslibversion:
 	@echo $(PVSNESLIB_VERSION) > pvsneslib_version.txt
 
 # Declare the phony targets
-.PHONY: release clean all docs spc700 deffont
+.PHONY: release clean all docs spc700 deffont lib

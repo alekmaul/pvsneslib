@@ -4,6 +4,10 @@
 .BASE $80
 .endif
 
+.ifdef EXHIROM
+.BASE $C0                       ; ExHiROM: the first 4 MB are only seen at $C0-$FF
+.endif
+
 .BANK 1
 
 .DEFINE ORG_0 0

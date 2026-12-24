@@ -4,8 +4,10 @@
 ; To hand-write your own, set AUTOHDR := 0 in your Makefile and ship hdr.asm yourself.
 ;===================================================================================
 
-; HIROM / FASTROM definitions
+; HIROM / EXHIROM / FASTROM definitions
+; (ExHiROM defines HIROM too: same memory map and HiROM code paths)
 @HIROMDEF@
+@EXHIROMDEF@
 @FASTROMDEF@
 
 .ifdef HIROM                    ;   ==HiRom==
@@ -68,7 +70,9 @@
   IRQBRK EmptyHandler
 .ENDEMUVECTOR
 
-
+.ifdef EXHIROM                      
+    .BASE $C0
+.else
 .ifdef FASTROM
 .ifdef HIROM
     .BASE $C0
@@ -78,5 +82,6 @@
 .else
 .ifdef HIROM
     .BASE $40
+.endif
 .endif
 .endif
