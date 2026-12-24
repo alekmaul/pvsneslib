@@ -29,7 +29,7 @@ export PVSSPCDIR = ${PVSNESLIB_HOME}/pvsneslib/snesmod
 	@echo $(notdir $<)
 
 ifeq ($(EXHIROM),1)
-	$(CC) $(CFLAGS) -DEXHIROM -Wall -c $< -H -F -o $@
+	$(CC) $(CFLAGS) -DEXHIROM -Wall -c $< -X -o $@
 else ifeq ($(HIROM),1)
 ifeq ($(FASTROM),1)
 	$(CC) $(CFLAGS) -Wall -c $< -H -F -o $@
