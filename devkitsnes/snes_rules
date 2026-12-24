@@ -158,6 +158,11 @@ ifneq ($(strip $(AUDIOFILES)),)
 	SFILES += $(SOUNDBANK).asm
 endif
 
+# HiROM and ExHiROM soundbanks use 64 KB banks (smconv -i). Added here unless
+# the project already passes -i or --hirom (smconv refuses a repeated option).
+# '=' and not ':=': SMCONVFLAGS is set by the project after including snes_rules.
+SMCONV_HIROMFLAG = $(if $(filter 1,$(HIROM) $(EXHIROM)),$(if $(filter -i --hirom,$(SMCONVFLAGS)),,-i))
+
 #---------------------------------------------------------------------------------
 # Search all .asm and .c files until 3rd level in the tree
 #---------------------------------------------------------------------------------
@@ -272,7 +277,7 @@ endif
 
 $(SOUNDBANK).asm : $(AUDIOFILES)
 	@echo Compiling Soundbank ...
-	$(SMCONV) $(SMCONVFLAGS) $^
+	$(SMCONV) $(SMCONVFLAGS) $(SMCONV_HIROMFLAG) $^
 
 #---------------------------------------------------------------------------------
 # cleaning rules 
