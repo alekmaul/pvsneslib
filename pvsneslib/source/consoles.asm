@@ -28,13 +28,20 @@
 .EQU REG_STAT78             $213F
 .EQU REG_DEBUG              $21FC
 
-.ifdef HIROM
-.EQU BANK_SRAM              $30
+.ifdef EXHIROM
+.EQU BANK_SRAM              $B0     ; ExHiROM SRAM in $80-$BF:$6000-$7FFF 
 .EQU OFFSET_SRAM            $6000
 .else
+.ifdef HIROM
+.EQU BANK_SRAM              $30     ; HiROM SRAM
+.EQU OFFSET_SRAM            $6000
+.else
+; LoROM configuration
 .EQU BANK_SRAM              $70
-.EQU OFFSET_SRAM            $0
+.EQU OFFSET_SRAM            $0000
 .endif
+.endif
+
 .EQU PPU_50HZ               (1<<4)
 
 .EQU INT_VBLENABLE          (1<<7)
