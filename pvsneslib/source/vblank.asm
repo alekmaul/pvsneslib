@@ -39,9 +39,15 @@ snes_vblank_count       dsb 2  ; Incremented every VBlank interrupt
 
 
 ; Needed to ensure VBlank ISR is in bank zero so the 65816 can access it when a NMI interrupt occurs.
-.BASE BASE_0
-.SECTION ".vblank_isr" SEMIFREE ORGA $8000 BASE BASE_0 BANK 0
-
+.DEFINE VBLANK_ISR_BANK 0
+.DEFINE VBLANK_ISR_BASE BASE_0
+.ifdef EXHIROM
+; ExHiROM: the NMI vector is read in bank $00, which shows ROM bank 64 ($40)
+.REDEFINE VBLANK_ISR_BANK 64
+.REDEFINE VBLANK_ISR_BASE $00
+.endif
+.BASE VBLANK_ISR_BASE
+.SECTION ".vblank_isr" SEMIFREE ORGA $8000 BASE VBLANK_ISR_BASE BANK VBLANK_ISR_BANK
 
 ;; Scan and read the joypads
 ;;
