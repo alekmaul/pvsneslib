@@ -13,10 +13,11 @@ DEBUG := $(filter 1,$(PVSNESLIB_DEBUG))
 $(info Debug mode: $(if $(DEBUG),ENABLED,DISABLED))
 $(if $(DEBUG),,$(info Enable it with: export PVSNESLIB_DEBUG=1))
 
+EXHIROM    := $(filter 1,$(EXHIROM))
 HIROM    := $(filter 1,$(HIROM))
 FASTROM  := $(filter 1,$(FASTROM))
 
-ROMTYPE   := $(if $(HIROM),HiROM,LoROM)
+ROMTYPE   := $(if $(filter 1,$(EXHIROM)),ExHiROM,$(if $(filter 1,$(HIROM)),HiROM,LoROM))
 SPEEDTYPE := $(if $(FASTROM),FastROM,SlowROM)
 
 $(info $(ROMTYPE) $(SPEEDTYPE) compilation is enabled)
@@ -29,6 +30,12 @@ LIBDIRSOBJS := $(PVSNESLIB_HOME)/pvsneslib/lib/$(ROMTYPE)_$(SPEEDTYPE)
 #---------------------------------------------------------------------------------
 AUTOHDR       ?= 1
 
+# ExHiROM: header at $40FFC0, so at least 65 banks of 64 KB (max 126)
+ifeq ($(EXHIROM),1)
+  ROMBANKS ?= 65
+  ROMSIZE  ?= 0D
+endif
+
 ROMTITLE      ?= $(ROMNAME)
 CARTRIDGETYPE ?= 00
 ROMSIZE       ?= 08
@@ -38,15 +45,26 @@ LICENSEECODE  ?= 00
 VERSION       ?= 00
 ROMBANKS      ?= 8
 
-ifeq ($(HIROM),1)
-  ROMMODE  := HIROM
+ifeq ($(EXHIROM),1)
+  ROMMODE     := EXHIROM
   ROMBANKSIZE := 10000
-  HIROMDEF := .DEFINE HIROM 1
+  HIROMDEF    := .DEFINE HIROM 1
+  EXHIROMDEF  := .DEFINE EXHIROM 1
+  ifeq ($(shell test $(ROMBANKS) -ge 65 && echo ok),)
+    $(error "EXHIROM needs ROMBANKS >= 65 (header at $$40FFC0), ROMBANKS is $(ROMBANKS)")
+  endif
+else ifeq ($(HIROM),1)
+  ROMMODE     := HIROM
+  ROMBANKSIZE := 10000
+  HIROMDEF    := .DEFINE HIROM 1
+  EXHIROMDEF  :=
 else
-  ROMMODE  := LOROM
+  ROMMODE     := LOROM
   ROMBANKSIZE := 8000
-  HIROMDEF := 
+  HIROMDEF    :=
+  EXHIROMDEF  :=
 endif
+
 ifeq ($(FASTROM),1)
   ROMSPEED := FASTROM
   FASTROMDEF := .DEFINE FASTROM 1
@@ -61,6 +79,7 @@ ifeq ($(AUTOHDR),1)
   endif
   $(shell sed \
       -e 's/@HIROMDEF@/$(HIROMDEF)/' \
+      -e 's/@EXHIROMDEF@/$(EXHIROMDEF)/' \
 	  -e 's/@FASTROMDEF@/$(FASTROMDEF)/' \
       -e 's/@ROMTITLE@/$(ROMTITLE)/' \
       -e 's/@CARTRIDGETYPE@/$(CARTRIDGETYPE)/' \
@@ -171,7 +190,11 @@ BUILD_LOG := $(ROMNAME).log
 #---------------------------------------------------------------------------------
 %.ps: %.c
 	@echo Compiling to .ps ... $(notdir $<)
-ifeq ($(HIROM),1)
+ifeq ($(EXHIROM),1)
+	# ExHiROM: always -H -F, so that tcc writes .BASE $C0 (banks $C0-$FF = first 4 MB of the ROM); -H alone gives .BASE $40, the second half in ExHiROM.
+	# The real speed is set by $420D (FASTROM), not by .BASE.
+	$(CC) $(CFLAGS) -DEXHIROM -Wall -c $< -H -F -o $@
+else ifeq ($(HIROM),1)
 ifeq ($(FASTROM),1)
 	$(CC) $(CFLAGS) -Wall -c $< -H -F -o $@
 else
