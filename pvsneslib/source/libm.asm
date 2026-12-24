@@ -24,6 +24,10 @@ tcc__E DSB  4
 .BASE $80
 .endif
 
+.ifdef EXHIROM 
+.BASE $C0 
+.endif
+
 .BANK 0
 
 .DEFINE ORG_0 0

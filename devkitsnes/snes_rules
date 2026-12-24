@@ -193,7 +193,7 @@ BUILD_LOG := $(ROMNAME).log
 ifeq ($(EXHIROM),1)
 	# ExHiROM: always -H -F, so that tcc writes .BASE $C0 (banks $C0-$FF = first 4 MB of the ROM); -H alone gives .BASE $40, the second half in ExHiROM.
 	# The real speed is set by $420D (FASTROM), not by .BASE.
-	$(CC) $(CFLAGS) -DEXHIROM -Wall -c $< -H -F -o $@
+	$(CC) $(CFLAGS) -DEXHIROM -Wall -c $< -X -o $@
 else ifeq ($(HIROM),1)
 ifeq ($(FASTROM),1)
 	$(CC) $(CFLAGS) -Wall -c $< -H -F -o $@

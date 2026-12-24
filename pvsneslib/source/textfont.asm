@@ -93,6 +93,7 @@ scr_txt_font_map              DSW $800                              ; text to di
 
 ;---------------------------------------------------------------------------------
 ; Line staging buffers, for multiplying with VWF_MAXLINES. 
+.BASE BASE_0
 .SECTION "vwf_tables" SUPERFREE
 
 vwf_lineBufBaseTbl:
