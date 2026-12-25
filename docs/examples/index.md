@@ -20,8 +20,8 @@ The following selection is a starting point, not an exhaustive catalogue. Exampl
 | Music and sound effects | `music`, `music2`, `effects`, `effectsandmusic`, `tada` |
 | Text and console output | `textvwfont`, `typeconsole_ntsc`, `typeconsole_pal` |
 | Game logic and reusable systems | `gastates`, `mapandobjects`, `moveobjects`, `scoring`, `timer` |
-| Debugging and memory | `breakpoints`, `debug`, `memory_mapping`, `sram`, `sramoffset`, `testregion` |
-| Complete game examples | `breakout`, `likemario`, `shmup`, `slopemario` |
+| Debugging and memory | `breakpoints`, `debug`, `memory_mapping`, `exhirom`, `sram`, `sramoffset`, `testregion` |
+| Complete game examples | `breakout`, `likemario`, `shmup` |
 
 The names above are a guide to what to inspect first. Read each example's source and Makefile to confirm the exact feature demonstrated and the assets or build options it requires.
 

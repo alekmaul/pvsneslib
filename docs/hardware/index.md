@@ -60,6 +60,8 @@ The exact ROM mapping depends on the cartridge mapping mode and build configurat
 
 PVSnesLib's Makefile and shared `snes_rules` handle the normal ROM build process. Start with [First project](../getting-started/first-project.md) rather than manually constructing a ROM header.
 
+PVSnesLib supports three ROM mappings, each in SlowROM or FastROM speed: LoROM (the default), HiROM (`HIROM=1`) and ExHiROM (`EXHIROM=1`, for ROMs bigger than 4 MB, with at least 65 banks of 64 KB). Add `FASTROM=1` for FastROM. These variables go in the project Makefile, before `snes_rules` is included; the C source code does not change. See the Wiki page [HiRom and FastRom](https://github.com/alekmaul/pvsneslib/wiki/HiRom-and-FastRom) for the memory map of each mode and the rules for assembly files.
+
 ## Video timing and VBlank
 
 The PPU generates the video signal line by line. The vertical blanking interval (VBlank) occurs between frames and is commonly used for work that should be synchronized with the display.
