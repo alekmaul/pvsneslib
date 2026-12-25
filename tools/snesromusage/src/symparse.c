@@ -24,7 +24,7 @@
         based on the .sym symbol file produced by  wla-dx's linker (wlalink).
 
     Inspired by https://github.com/bbbbbr/romusage (Game Boy / GBDK)
-    Adapted for the SNES memory map (LoROM / HiROM 
+    Adapted for the SNES memory map (LoROM / HiROM / ExHiROM
         https://en.wikibooks.org/wiki/Super_NES_Programming/SNES_memory_map)
  
 ***************************************************************************/
@@ -108,6 +108,9 @@ static unsigned int rom_bank_capacity(RomMode mode, int pb) {
         if (pb >= 0x70 && pb <= 0x7D) return 0x8000;
         if (pb >= 0x40 && pb <= 0x6F) return 0x10000;
         if (pb <= 0x3F) return 0x8000;
+        return 0;
+    } else if (mode == MODE_EXHIROM) {
+        if (pb <= 0x7D) return 0x10000;   /* 0-63 : $C0-$FF, 64-125 : $40-$7D */
         return 0;
     } else {
         if (pb <= 0x3F) return 0x10000;
@@ -228,14 +231,16 @@ void build_sections(bool isquiet)
 /* $0000-$1FFF of every "system" bank is hard-wired to shadow the first
  * 8KB of WRAM (bank $7E) - see the "LowRAM" rows of the LoROM/HiROM memory
  * maps at https://en.wikibooks.org/wiki/Super_NES_Programming/SNES_memory_map
- *   LoROM : banks $00-$3F (mirrored at $80-$BF)
- *   HiROM : banks $00-$1F (mirrored at $80-$9F)
+ *   LoROM   : banks $00-$3F (mirrored at $80-$BF)
+ *   HiROM   : banks $00-$1F (mirrored at $80-$9F)
+ *   ExHiROM : banks $00-$3F (mirrored at $80-$BF), e.g. tcc__hwlock at $80:xxxx
  * pvsneslib/wla-dx routinely places direct-page variables there (a
  * dedicated MEMORYMAP SLOT of its own), so it's reported as its own
  * LORAM row rather than lumped in with WRAM. */
 static int is_loram_bank(RomMode mode, unsigned bank) {
-    if (mode == MODE_LOROM) return (bank <= 0x3F) || (bank >= 0x80 && bank <= 0xBF);
-    return (bank <= 0x1F) || (bank >= 0x80 && bank <= 0x9F); /* HiROM / ExHiROM */
+    if (mode == MODE_LOROM || mode == MODE_EXHIROM)
+        return (bank <= 0x3F) || (bank >= 0x80 && bank <= 0xBF);
+    return (bank <= 0x1F) || (bank >= 0x80 && bank <= 0x9F); /* HiROM  */
 }
 
 static void classify_section(t_section *s, RomMode mode) 
@@ -276,8 +281,21 @@ static void classify_section(t_section *s, RomMode mode)
             s->type = MEM_ROM; s->bank = (int)pb; return;
         }
         s->type = MEM_UNKNOWN; s->bank = (int)bank; return;
+    } else if (mode == MODE_EXHIROM) {
+        /* $C0-$FF : ROM banks 0-63 ; $40-$7D : ROM banks 64-125 (same number) */
+        if (bank >= 0xC0) { s->type = MEM_ROM; s->bank = (int)(bank - 0xC0); return; }
+        if (bank >= 0x40 && bank <= 0x7D) { s->type = MEM_ROM; s->bank = (int)bank; return; }
+        /* $80-$BF:8000+ : upper half of banks 0-63 ; $00-$3D:8000+ : upper half of banks 64-125
+           (the CPU boots at $00:8000 = ROM bank 64, so header and vectors are counted there) */
+        if (off >= 0x8000) {
+            if (bank >= 0x80) { s->type = MEM_ROM; s->bank = (int)(bank - 0x80); return; }
+            if (bank <= 0x3D) { s->type = MEM_ROM; s->bank = (int)(bank + 0x40); return; }
+        }
+        /* SRAM at $80-$BF:6000-7FFF (pvsneslib uses $B0:6000) */
+        if (bank >= 0x80 && bank <= 0xBF && off >= 0x6000) { s->type = MEM_SRAM; s->bank = (int)bank; return; }
+        s->type = MEM_UNKNOWN; s->bank = (int)bank; return;
     } else {
-        // HiROM / ExHiROM (ExHiROM handled as a HiROM approximation) 
+        // HiROM
         if (bank >= 0x40 && bank <= 0x7D) { s->type = MEM_ROM; s->bank = (int)(bank - 0x40); return; }
         if (bank >= 0xC0) { s->type = MEM_ROM; s->bank = (int)(bank - 0xC0); return; }
         // bank in 0x00-0x3F or 0x80-0xBF : mirrors 
@@ -341,19 +359,26 @@ void display_symbols(int forcemode, RomMode moderom, int topsection, bool showse
     memset(rom_used, 0, sizeof(rom_used));
     memset(rom_bank_seen, 0, sizeof(rom_bank_seen));
 
-    // auto-detect LoROM vs HiROM. $0000-$1FFF of a system bank is always a  WRAM mirror in both modes, 
-    //   so it proves nothing either way. But a  non-WRAM section sitting in $2000-$7FFF of a system bank can only
-    //   happen under HiROM (that range has no ROM mapping at all in LoROM). 
+    // auto-detect LoROM / HiROM / ExHiROM. $0000-$1FFF of a system bank is always a WRAM mirror,
+    //   so it proves nothing. A non-WRAM section in $2000-$7FFF of a system bank can only
+    //   happen under HiROM (that range has no ROM mapping at all in LoROM).
+    //   Sections in both $40-$7D and $C0-$FF mean ExHiROM: a HiROM build uses only one of
+    //   the two ranges ($40 in SlowROM, $C0 in FastROM), as they show the same 4 MB.
+    //   A ROM section below $8000 in $40-$6F or $C0-$FD also means HiROM: LoROM maps ROM
+    //   at $8000-$FFFF only ($70-$7D and $FE-$FF are left out, LoROM SRAM lives there).
     if (!forcemode) {
-        int hirom_guess = 0;
+        int hirom_guess = 0, seen_40 = 0, seen_c0 = 0;
         for (int i = 0; i < g_section_count; i++) {
             unsigned bank = (g_sections[i].start_addr >> 16) & 0xFF;
             unsigned off  = g_sections[i].start_addr & 0xFFFF;
             if (bank == 0x7E || bank == 0x7F) continue;
+            if (bank >= 0x40 && bank <= 0x7D) seen_40 = 1;
+            if (bank >= 0xC0) seen_c0 = 1;
             int in_mirror_range = (bank <= 0x3F) || (bank >= 0x80 && bank <= 0xBF);
-            if (in_mirror_range && off >= 0x2000 && off < 0x8000) { hirom_guess = 1; break; }
+            if (in_mirror_range && off >= 0x2000 && off < 0x8000) hirom_guess = 1;
+            if (((bank >= 0x40 && bank <= 0x6F) || (bank >= 0xC0 && bank <= 0xFD)) && off < 0x8000) hirom_guess = 1;
         }
-        mode = hirom_guess ? MODE_HIROM : MODE_LOROM;
+        mode = (seen_40 && seen_c0) ? MODE_EXHIROM : hirom_guess ? MODE_HIROM : MODE_LOROM;
     }
 
     for (int i = 0; i < g_section_count; i++) classify_section(&g_sections[i], mode);
@@ -390,7 +415,7 @@ void display_symbols(int forcemode, RomMode moderom, int topsection, bool showse
         if (!rom_bank_seen[b]) continue; // skip unused banks unless explicitly requested 
         char label[40];
         snprintf(label, sizeof(label), "ROM bank $%02X", b);
-        unsigned int lo = (mode == MODE_LOROM && b >= 0x40 && b <= 0x6F) ? 0x0000 : (mode == MODE_HIROM) ? 0x0000 : 0x8000;
+        unsigned int lo = (mode == MODE_LOROM && !(b >= 0x40 && b <= 0x6F)) ? 0x8000 : 0x0000;
         unsigned int hi = 0xFFFF;
         row_push(label, "ROM", lo, hi, cap, rom_used[b]);
     }
@@ -420,7 +445,7 @@ void display_symbols(int forcemode, RomMode moderom, int topsection, bool showse
     }
 
     fprintf(stdout,"Memory map          : %s%s\n",
-            mode == MODE_LOROM ? "LoROM" : mode == MODE_HIROM ? "HiROM" : "ExHiROM (approx.)",
+            mode == MODE_LOROM ? "LoROM" : mode == MODE_HIROM ? "HiROM" : "ExHiROM",
             moderom ? "" : "  (auto-detected)");
     fprintf(stdout,"Sections parsed     : %zu\n\n", g_section_count);
 
@@ -458,7 +483,7 @@ void display_symbols(int forcemode, RomMode moderom, int topsection, bool showse
         printf("\nnote: %u bytes were placed in addresses this tool doesn't classify\n"
                     "      as ROM/WRAM/SRAM for %s (hardware register / mirrored area).\n"
                     "      Run with --sections to see exactly which sections these are.\n",
-                unknown_used_total, mode == MODE_LOROM ? "LoROM" : "HiROM");
+                unknown_used_total, mode == MODE_LOROM ? "LoROM" : mode == MODE_HIROM ? "HiROM" : "ExHiROM");
     }
 
     // display section if required
